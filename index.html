@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>What Once Was — Her's</title>
+    <meta
+      name="description"
+      content="Play the melody of What Once Was by Her's on your computer keyboard, Guitar Hero style. One hand, seven keys."
+    />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,640&family=Outfit:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true"></div>
+    <div class="app">
+      <header>
+        <div class="brand">
+          <p class="eyebrow">One-hand piano</p>
+          <h1>What Once Was</h1>
+          <p class="artist">Her's · 6/8 · 146</p>
+        </div>
+        <div class="readout">
+          <p id="section" class="section">Intro</p>
+          <p class="stats">
+            <span id="score">0</span>
+            <span id="combo" class="combo">combo 0</span>
+            <span id="mult">×1</span>
+          </p>
+        </div>
+        <p id="clock" class="clock">0:00</p>
+        <div class="progress" aria-hidden="true"><div id="progress"></div></div>
+      </header>
+
+      <div class="stage">
+        <canvas id="highway" aria-label="Falling melody notes"></canvas>
+        <p id="judge" class="judge" aria-live="polite"></p>
+        <p id="lyric" class="lyric"></p>
+
+        <section id="menu" class="panel">
+          <p class="lede">
+            The tune of <em>What Once Was</em> falls toward the line. Hit the letter as it lands.
+            Seven notes cover the whole melody, so they live on the home row under one hand.
+            Bass and the inner guitar play themselves.
+          </p>
+          <div class="choices" role="radiogroup" aria-label="How much you play">
+            <label class="choice">
+              <input type="radio" name="density" value="tune" checked />
+              <span>
+                <strong>The tune</strong>
+                <small>Vocals, and the top of the riff. The picking fills in underneath.</small>
+              </span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="density" value="picking" />
+              <span>
+                <strong>Every picked note</strong>
+                <small>The full guitar figure, then the vocal line. Faster.</small>
+              </span>
+            </label>
+          </div>
+          <div class="row">
+            <label class="field">Tempo
+              <select id="speed">
+                <option value="0.8">80% — room to read</option>
+                <option value="1" selected>100% — the record</option>
+              </select>
+            </label>
+            <label class="check"><input id="backing" type="checkbox" checked /> Backing band</label>
+            <label class="check"><input id="loop" type="checkbox" /> Loop section</label>
+          </div>
+          <div class="actions">
+            <button id="play" class="primary" type="button">Play</button>
+            <button id="listen" type="button">Listen first</button>
+          </div>
+          <div class="sections" id="sections" aria-label="Start at a section"></div>
+          <details class="fine">
+            <summary>Strike timing</summary>
+            <label class="slider">If hits feel early, slide right.
+              <input id="calibrate" type="range" min="-80" max="80" value="0" step="5" />
+              <span id="calibrate-label">0 ms</span>
+            </label>
+          </details>
+          <p id="best" class="best"></p>
+        </section>
+
+        <section id="paused" class="panel hidden">
+          <h2>Paused</h2>
+          <div class="actions">
+            <button id="resume" class="primary" type="button">Resume</button>
+            <button id="retry" type="button">Back to the top</button>
+          </div>
+        </section>
+
+        <section id="results" class="panel hidden">
+          <p class="eyebrow" id="result-kicker">That was the tune</p>
+          <h2 id="result-rank">Still hangin' on</h2>
+          <p id="result-detail" class="lede"></p>
+          <div class="actions">
+            <button id="again" class="primary" type="button">Play again</button>
+            <button id="menu-back" type="button">Change settings</button>
+          </div>
+        </section>
+      </div>
+
+      <footer>
+        <div id="keys" class="keys"></div>
+        <p class="hint">A S D F G H J · right or left hand, home row. Esc pauses.</p>
+      </footer>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
