@@ -6,7 +6,7 @@
     <title>What Once Was — Her's</title>
     <meta
       name="description"
-      content="Play the melody of What Once Was by Her's on your computer keyboard, Guitar Hero style. One hand, seven keys."
+      content="Play the melody of What Once Was by Her's on a one-hand piano. Notes fall onto the keys."
     />
     <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -38,40 +38,62 @@
       </header>
 
       <div class="stage">
-        <canvas id="highway" aria-label="Falling melody notes"></canvas>
+        <canvas id="highway" aria-label="Piano. Notes fall onto the keys."></canvas>
         <p id="judge" class="judge" aria-live="polite"></p>
         <p id="lyric" class="lyric"></p>
 
+        <button id="unlock" class="unlock" type="button">
+          <span class="eyebrow">Sound is off</span>
+          <strong>Press to start</strong>
+          <small>You’ll hear a piano note. That unlocks sound, then you can play.</small>
+        </button>
+
         <section id="menu" class="panel">
           <p class="lede">
-            The tune of <em>What Once Was</em> falls toward the line. Hit the letter as it lands.
-            Seven notes cover the whole melody, so they live on the home row under one hand.
-            Bass and the inner guitar play themselves.
+            The melody of <em>What Once Was</em> falls onto the keyboard. Press the letter as the note reaches its key.
+            Seven notes cover the whole tune, so they sit on the home row under one hand.
+            The lower part plays along, either as the original recording or as piano.
           </p>
+          <div class="choices" role="radiogroup" aria-label="Sound">
+            <label class="choice">
+              <input type="radio" name="sound" value="song" checked />
+              <span>
+                <strong>Original song</strong>
+                <small>The Heist or Hit recording, with the notes locked to it.</small>
+              </span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="sound" value="piano" />
+              <span>
+                <strong>Piano only</strong>
+                <small>A synthesized arrangement. No recording.</small>
+              </span>
+            </label>
+          </div>
           <div class="choices" role="radiogroup" aria-label="How much you play">
             <label class="choice">
               <input type="radio" name="density" value="tune" checked />
               <span>
-                <strong>The tune</strong>
-                <small>Vocals, and the top of the riff. The picking fills in underneath.</small>
+                <strong>The melody</strong>
+                <small>The vocal line, and the top note of the figure. The rest plays itself.</small>
               </span>
             </label>
             <label class="choice">
               <input type="radio" name="density" value="picking" />
               <span>
-                <strong>Every picked note</strong>
-                <small>The full guitar figure, then the vocal line. Faster.</small>
+                <strong>The full line</strong>
+                <small>Every note of the figure, then the vocal line. Quicker.</small>
               </span>
             </label>
           </div>
           <div class="row">
             <label class="field">Tempo
               <select id="speed">
-                <option value="0.8">80% — room to read</option>
+                <option value="0.75">75% — room to read</option>
                 <option value="1" selected>100% — the record</option>
               </select>
             </label>
-            <label class="check"><input id="backing" type="checkbox" checked /> Backing band</label>
+            <label class="check" id="backing-label"><input id="backing" type="checkbox" checked /> Piano accompaniment</label>
             <label class="check"><input id="loop" type="checkbox" /> Loop section</label>
           </div>
           <div class="actions">
@@ -79,9 +101,13 @@
             <button id="listen" type="button">Listen first</button>
           </div>
           <div class="sections" id="sections" aria-label="Start at a section"></div>
-          <details class="fine">
-            <summary>Strike timing</summary>
-            <label class="slider">If hits feel early, slide right.
+          <details class="fine" open>
+            <summary>Timing</summary>
+            <label class="slider">If the notes land before the recording, slide right.
+              <input id="sync" type="range" min="-1500" max="1500" value="0" step="10" />
+              <span id="sync-label">0 ms</span>
+            </label>
+            <label class="slider">If your hits feel early, slide right.
               <input id="calibrate" type="range" min="-80" max="80" value="0" step="5" />
               <span id="calibrate-label">0 ms</span>
             </label>
@@ -98,7 +124,7 @@
         </section>
 
         <section id="results" class="panel hidden">
-          <p class="eyebrow" id="result-kicker">That was the tune</p>
+          <p class="eyebrow" id="result-kicker">That was the melody</p>
           <h2 id="result-rank">Still hangin' on</h2>
           <p id="result-detail" class="lede"></p>
           <div class="actions">
@@ -109,8 +135,11 @@
       </div>
 
       <footer>
-        <div id="keys" class="keys"></div>
-        <p class="hint">A S D F G H J · right or left hand, home row. Esc pauses.</p>
+        <div class="record">
+          <div id="yt"></div>
+          <p id="record-note">Official recording</p>
+        </div>
+        <p class="hint">A S D F G H J · the letters on the keys. Esc pauses.</p>
       </footer>
     </div>
     <script type="module" src="./src/main.ts"></script>
