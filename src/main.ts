@@ -1,4 +1,5 @@
 import "./style.css";
+import chart from "./chart.json";
 import { Game, rankFor, type Density, type Judgement, type SoundMode, type StartOptions } from "./game";
 import { Recording } from "./youtube";
 
@@ -232,21 +233,17 @@ for (const input of Array.from(document.querySelectorAll<HTMLInputElement>('inpu
 }
 reflectSound();
 
-const byCode: Record<string, number> = {
-  KeyA: 0,
-  KeyS: 1,
-  KeyD: 2,
-  KeyF: 3,
-  KeyG: 4,
-  KeyH: 5,
-  KeyJ: 6,
-};
+const byCode: Record<string, number> = {};
+const byLabel: Record<string, number> = {};
+chart.keys.forEach((key, lane) => {
+  byCode[key.code] = lane;
+  byLabel[key.key.toLowerCase()] = lane;
+});
 
 function laneOf(event: KeyboardEvent) {
   if (event.code in byCode) return byCode[event.code];
-  const letter = event.key.toLowerCase();
-  const byLetter: Record<string, number> = { a: 0, s: 1, d: 2, f: 3, g: 4, h: 5, j: 6 };
-  return letter in byLetter ? byLetter[letter] : null;
+  const label = event.key.toLowerCase();
+  return label in byLabel ? byLabel[label] : null;
 }
 
 window.addEventListener("keydown", (event) => {

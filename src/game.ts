@@ -7,9 +7,12 @@ export type SoundMode = "song" | "piano";
 export type Judgement = "perfect" | "great" | "good";
 
 interface KeyDef {
+  midi: number;
   pc: number;
   name: string;
   key: string;
+  code: string;
+  black: boolean;
 }
 
 interface RawNote {
@@ -29,6 +32,8 @@ interface Chart {
   meter: string;
   duration: number;
   leadIn: number;
+  key?: string;
+  ticks?: number[];
   keys: KeyDef[];
   sections: { name: string; t: number }[];
   player: RawNote[];
@@ -42,16 +47,6 @@ const PERFECT = 0.048;
 const GREAT = 0.086;
 const GOOD = 0.118;
 const POINTS: Record<Judgement, number> = { perfect: 100, great: 70, good: 40 };
-
-export const LANES = [
-  { fill: "#d9c6ff", glow: "rgba(217,198,255,0.55)", ink: "#241833", black: true },
-  { fill: "#f3b7c8", glow: "rgba(243,183,200,0.5)", ink: "#2a1520", black: true },
-  { fill: "#f6f1e6", glow: "rgba(246,241,230,0.45)", ink: "#2a241c", black: false },
-  { fill: "#f0b45a", glow: "rgba(240,180,90,0.55)", ink: "#2a1c0c", black: true },
-  { fill: "#b9d4ff", glow: "rgba(185,212,255,0.5)", ink: "#142033", black: true },
-  { fill: "#9adfc0", glow: "rgba(154,223,192,0.45)", ink: "#10241c", black: true },
-  { fill: "#f4efe4", glow: "rgba(244,239,228,0.4)", ink: "#241c14", black: false },
-];
 
 export function noteLabel(midi: number) {
   return `${NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
@@ -154,8 +149,8 @@ export class Game {
   private hits = 0;
   private misses = 0;
   private perfects = 0;
-  private held = [false, false, false, false, false, false, false];
-  private flashUntil = [0, 0, 0, 0, 0, 0, 0];
+  private held = Array(chart.keys.length).fill(false);
+  private flashUntil = Array(chart.keys.length).fill(0);
   private raf = 0;
 
   constructor(
@@ -168,8 +163,9 @@ export class Game {
     if (!ctx) throw new Error("Canvas is not available.");
     this.ctx2d = ctx;
     this.hooks = hooks;
-    const half = 90 / chart.bpm;
-    for (let t = 0; t < chart.duration; t += half) this.ticks.push(t);
+    this.ticks = chart.ticks?.length
+      ? chart.ticks.slice()
+      : Array.from({ length: Math.ceil(chart.duration / (90 / chart.bpm)) }, (_, i) => i * (90 / chart.bpm));
     this.lyrics = chart.player.filter((n) => n.lyric).map((n) => ({ t: n.t, text: n.lyric as string }));
     this.resize();
     this.prepare({
@@ -220,11 +216,11 @@ export class Game {
 
   /** Press a lane. Outside a song this just plays the note. */
   press(lane: number) {
-    const pc = chart.keys[lane].pc;
+    const midi = chart.keys[lane].midi;
     if (!this.running || this.paused || this.listen) {
       if (!this.paused) {
         this.piano.unlock();
-        this.piano.play(60 + pc, this.piano.now, 0.85, 0.5);
+        this.piano.play(midi, this.piano.now, 0.85, 0.5);
         this.flashUntil[lane] = this.piano.now + 0.32;
         this.hooks.onFlash(lane);
         if (!this.running) this.pulseIdle();
@@ -243,7 +239,7 @@ export class Game {
       }
     }
     if (!best) {
-      this.piano.play(60 + pc, this.piano.now, 0.28, 0.28);
+      this.piano.play(midi, this.piano.now, 0.28, 0.28);
       this.punishStray(heard);
       return;
     }
@@ -620,12 +616,16 @@ export class Game {
       if (this.lyrics[i].t <= songTime + 0.06) current = i;
       else break;
     }
+    const next = this.lyrics[current + 1];
+    const upcoming = next ? next.t - songTime : Infinity;
     const from = Math.max(0, current - 3);
-    const to = Math.min(this.lyrics.length, Math.max(current + 1, from) + 8);
-    const lyric = this.lyrics.slice(from, to).map((item, index) => ({
-      text: item.text,
-      on: from + index === current,
-    }));
+    const lyric =
+      current < 0 && upcoming > 3.2
+        ? []
+        : this.lyrics.slice(from, Math.min(this.lyrics.length, from + 8)).map((item, index) => ({
+            text: item.text,
+            on: from + index === current && current >= 0,
+          }));
     return {
       songTime,
       duration: chart.duration,
@@ -651,41 +651,44 @@ export class Game {
   private keyboard() {
     const w = this.canvas.width;
     const h = this.canvas.height;
-    const whiteH = Math.min(h * 0.3, Math.max(h * 0.2, w * 0.16));
-    const margin = w * 0.035;
-    const gap = Math.max(2, w * 0.0035);
-    const whiteW = (w - margin * 2 - gap * 6) / 7;
+    const whiteH = Math.min(h * 0.28, Math.max(h * 0.2, w * 0.11));
+    const margin = Math.max(6, w * 0.012);
+    const whitesSrc = chart.keys.map((key, lane) => ({ key, lane })).filter((item) => !item.key.black);
+    const gap = Math.max(1, w * 0.0016);
+    const whiteW = (w - margin * 2 - gap * (whitesSrc.length - 1)) / whitesSrc.length;
     const top = h - whiteH;
-    const laneByPc = new Map(chart.keys.map((key, lane) => [key.pc, lane]));
-    const letterByPc = new Map(chart.keys.map((key) => [key.pc, key.key.toUpperCase()]));
-    const whitePcs = [0, 2, 4, 5, 7, 9, 11];
-    const whites: PianoKey[] = whitePcs.map((pc, index) => ({
+    const whites: PianoKey[] = whitesSrc.map(({ key, lane }, index) => ({
       x: margin + index * (whiteW + gap),
       y: top,
       w: whiteW,
       h: whiteH,
-      pc,
-      lane: laneByPc.get(pc) ?? null,
+      midi: key.midi,
+      lane,
       black: false,
-      name: NAMES[pc],
-      letter: letterByPc.get(pc) ?? "",
+      name: key.name,
+      letter: key.key.toUpperCase(),
     }));
-    const blackAfter = [0, 1, 3, 4, 5];
-    const blackPcs = [1, 3, 6, 8, 10];
-    const blacks: PianoKey[] = blackPcs.map((pc, index) => {
-      const host = whites[blackAfter[index]];
-      const bw = whiteW * 0.6;
-      return {
-        x: host.x + host.w + gap / 2 - bw / 2,
-        y: top,
-        w: bw,
-        h: whiteH * 0.62,
-        pc,
-        lane: laneByPc.get(pc) ?? null,
-        black: true,
-        name: NAMES[pc],
-        letter: letterByPc.get(pc) ?? "",
-      };
+    const whiteByMidi = new Map(whites.map((key) => [key.midi, key]));
+    const blacks: PianoKey[] = chart.keys.flatMap((key, lane) => {
+      if (!key.black) return [];
+      const left = whiteByMidi.get(key.midi - 1);
+      const right = whiteByMidi.get(key.midi + 1);
+      if (!left || !right) return [];
+      const bw = whiteW * 0.62;
+      const x = (left.x + left.w + right.x) / 2 - bw / 2;
+      return [
+        {
+          x,
+          y: top,
+          w: bw,
+          h: whiteH * 0.62,
+          midi: key.midi,
+          lane,
+          black: true,
+          name: key.name,
+          letter: key.key.toUpperCase(),
+        },
+      ];
     });
     return { whites, blacks, top, whiteH };
   }
@@ -712,38 +715,46 @@ export class Game {
     ctx.fillRect(0, 0, w, landY);
 
     const travel = chart.leadIn;
+    const yOf = (remain: number) => landY - (remain / travel) * (landY - vanishY);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     for (const note of this.notes) {
       if (note.state === "auto" || note.state === "skip") continue;
-      const remain = note.t - songTime;
-      if (remain > travel || remain < -0.28) continue;
-      const p = 1 - remain / travel;
-      const y = vanishY + (landY - vanishY) * Math.pow(Math.max(0, Math.min(p, 1.02)), 1.02);
+      const dur = Math.max(0.09, note.dur / 1000);
+      const bottomRemain = note.t - songTime;
+      const topRemain = bottomRemain + dur;
+      if (bottomRemain > travel || topRemain < -0.35) continue;
       const key = this.keyForLane(note.lane, board);
-      const scale = 0.72 + 0.28 * Math.min(Math.max(p, 0), 1);
-      const gw = key.w * (key.black ? 0.92 : 0.78) * scale;
-      const gh = Math.max(key.w * 0.7, h * 0.04) * scale;
-      const x = key.x + key.w / 2;
+      const yTop = yOf(Math.min(topRemain, travel));
+      const yBot = yOf(Math.max(bottomRemain, -0.35));
       const missed = note.state === "miss";
       const hit = note.state === "hit";
-      ctx.globalAlpha = missed ? 0.25 : hit ? Math.max(0, 1 - (songTime - (note.resolvedAt ?? songTime)) * 3.2) : 1;
-      if (ctx.globalAlpha <= 0.02) {
+      ctx.globalAlpha = missed ? 0.28 : hit ? Math.max(0, 1 - (songTime - (note.resolvedAt ?? songTime)) * 3.2) : 1;
+      if (ctx.globalAlpha <= 0.02 || yBot - yTop < 2) {
         ctx.globalAlpha = 1;
         continue;
       }
-      roundRect(ctx, x - gw / 2, y - gh / 2, gw, gh, Math.min(gh * 0.18, 8));
-      ctx.fillStyle = missed ? "#5c4a52" : key.black ? "#2a2433" : "#f6f1e6";
+      const inset = key.black ? key.w * 0.08 : key.w * 0.14;
+      const x = key.x + inset;
+      const bw = key.w - inset * 2;
+      roundRect(ctx, x, yTop, bw, yBot - yTop, Math.min(6, bw * 0.2));
+      const grad = ctx.createLinearGradient(x, yTop, x, yBot);
+      if (missed) {
+        grad.addColorStop(0, "#6a5a68");
+        grad.addColorStop(1, "#3a3038");
+      } else {
+        grad.addColorStop(0, "#d7ecff");
+        grad.addColorStop(0.18, "#7ec4ff");
+        grad.addColorStop(1, "#2f7fe0");
+      }
+      ctx.fillStyle = grad;
       ctx.fill();
-      ctx.lineWidth = Math.max(1.5, gw * 0.06);
-      ctx.strokeStyle = missed ? "transparent" : LANES[note.lane].fill;
+      ctx.lineWidth = Math.max(1, bw * 0.06);
+      ctx.strokeStyle = missed ? "transparent" : "rgba(255,255,255,0.55)";
       ctx.stroke();
-      ctx.fillStyle = missed ? "#d7cfc6" : key.black ? "#f4efe6" : "#241c14";
-      ctx.font = `700 ${Math.max(11, gw * 0.42)}px Outfit, sans-serif`;
-      ctx.fillText(key.letter, x, y - gh * 0.08);
-      ctx.font = `500 ${Math.max(8, gw * 0.22)}px Outfit, sans-serif`;
-      ctx.globalAlpha *= 0.8;
-      ctx.fillText(noteLabel(note.midi), x, y + gh * 0.28);
+      ctx.fillStyle = missed ? "#efe8e4" : "#f7fbff";
+      ctx.font = `700 ${Math.max(10, bw * 0.72)}px Outfit, sans-serif`;
+      ctx.fillText(key.letter, x + bw / 2, Math.min(yBot - 10, yTop + Math.max(12, (yBot - yTop) * 0.72)));
       ctx.globalAlpha = 1;
     }
 
@@ -755,19 +766,18 @@ export class Game {
     board: ReturnType<Game["keyboard"]>,
     now: number,
   ) {
-    const lit = (lane: number | null) => lane !== null && (this.held[lane] || now < this.flashUntil[lane]);
+    ctx.fillStyle = "#9c2b32";
+    ctx.fillRect(board.whites[0].x, board.top - 3, board.whites[board.whites.length - 1].x + board.whites[0].w - board.whites[0].x, 3);
+
+    const lit = (lane: number) => this.held[lane] || now < this.flashUntil[lane];
 
     for (const key of board.whites) {
       const on = lit(key.lane);
-      const idle = key.lane === null;
       const grad = ctx.createLinearGradient(key.x, key.y, key.x, key.y + key.h);
       if (on) {
         grad.addColorStop(0, "#fff6df");
         grad.addColorStop(0.45, "#ffd78a");
         grad.addColorStop(1, "#e7b15a");
-      } else if (idle) {
-        grad.addColorStop(0, "#e7e1d6");
-        grad.addColorStop(1, "#cfc6b8");
       } else {
         grad.addColorStop(0, "#fffaf3");
         grad.addColorStop(1, "#e6dfd2");
@@ -775,11 +785,11 @@ export class Game {
       roundRect(ctx, key.x, key.y, key.w, key.h, Math.min(10, key.w * 0.12));
       ctx.fillStyle = grad;
       ctx.fill();
-      if (on && key.lane !== null) {
+      if (on) {
         ctx.save();
-        ctx.shadowColor = LANES[key.lane].glow;
+        ctx.shadowColor = "rgba(90,170,255,0.85)";
         ctx.shadowBlur = 16;
-        ctx.strokeStyle = LANES[key.lane].fill;
+        ctx.strokeStyle = "#8ec8ff";
         ctx.lineWidth = 3;
         ctx.stroke();
         ctx.restore();
@@ -801,11 +811,11 @@ export class Game {
       }
       ctx.fillStyle = grad;
       ctx.fill();
-      if (on && key.lane !== null) {
+      if (on) {
         ctx.save();
-        ctx.shadowColor = LANES[key.lane].glow;
+        ctx.shadowColor = "rgba(90,170,255,0.9)";
         ctx.shadowBlur = 14;
-        ctx.strokeStyle = LANES[key.lane].fill;
+        ctx.strokeStyle = "#9fd4ff";
         ctx.lineWidth = 2;
         ctx.stroke();
         ctx.restore();
@@ -816,21 +826,15 @@ export class Game {
     ctx.textBaseline = "middle";
     for (const key of board.whites) {
       const on = lit(key.lane);
-      const idle = key.lane === null;
       ctx.save();
       ctx.beginPath();
-      ctx.rect(key.x, key.y + key.h * 0.64, key.w, key.h * 0.36);
+      ctx.rect(key.x, key.y + key.h * 0.62, key.w, key.h * 0.38);
       ctx.clip();
-      ctx.fillStyle = on ? "#3a2710" : idle ? "rgba(36,28,20,0.45)" : "#3a3128";
-      if (key.letter) {
-        ctx.font = `700 ${Math.max(12, key.w * 0.22)}px Outfit, sans-serif`;
-        ctx.fillText(key.letter, key.x + key.w / 2, key.y + key.h * 0.76);
-        ctx.font = `500 ${Math.max(9, key.w * 0.13)}px Outfit, sans-serif`;
-        ctx.fillText(key.name, key.x + key.w / 2, key.y + key.h * 0.91);
-      } else {
-        ctx.font = `500 ${Math.max(10, key.w * 0.15)}px Outfit, sans-serif`;
-        ctx.fillText(key.name, key.x + key.w / 2, key.y + key.h * 0.84);
-      }
+      ctx.fillStyle = on ? "#1c3f68" : "#3a3128";
+      ctx.font = `700 ${Math.max(9, key.w * 0.34)}px Outfit, sans-serif`;
+      ctx.fillText(key.letter, key.x + key.w / 2, key.y + key.h * 0.76);
+      ctx.font = `500 ${Math.max(7, key.w * 0.16)}px Outfit, sans-serif`;
+      ctx.fillText(key.name, key.x + key.w / 2, key.y + key.h * 0.9);
       ctx.restore();
     }
     for (const key of board.blacks) {
@@ -839,11 +843,11 @@ export class Game {
       ctx.beginPath();
       ctx.rect(key.x, key.y, key.w, key.h);
       ctx.clip();
-      ctx.fillStyle = on ? "#ffe7bf" : "#f4efe6";
-      ctx.font = `700 ${Math.max(11, key.w * 0.32)}px Outfit, sans-serif`;
-      ctx.fillText(key.letter, key.x + key.w / 2, key.y + key.h * 0.62);
-      ctx.font = `500 ${Math.max(8, key.w * 0.2)}px Outfit, sans-serif`;
-      ctx.fillText(key.name, key.x + key.w / 2, key.y + key.h * 0.86);
+      ctx.fillStyle = on ? "#e7f3ff" : "#f4efe6";
+      ctx.font = `700 ${Math.min(16, Math.max(7, key.w * 0.46))}px Outfit, sans-serif`;
+      ctx.fillText(key.letter, key.x + key.w / 2, key.y + key.h * 0.58);
+      ctx.font = `500 ${Math.min(10, Math.max(5, key.w * 0.22))}px Outfit, sans-serif`;
+      ctx.fillText(key.name, key.x + key.w / 2, key.y + key.h * 0.82);
       ctx.restore();
     }
   }
@@ -854,8 +858,8 @@ interface PianoKey {
   y: number;
   w: number;
   h: number;
-  pc: number;
-  lane: number | null;
+  midi: number;
+  lane: number;
   black: boolean;
   name: string;
   letter: string;

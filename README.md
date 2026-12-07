@@ -1,22 +1,38 @@
 # What Once Was
 
-A one-hand piano for [Her's](https://en.wikipedia.org/wiki/Her%27s) — *What Once Was*. Notes fall onto a keyboard; you play them as they land. Press to start turns the sound on. **Original song** plays the [official recording](https://www.youtube.com/watch?v=5mKX21of0sM) (Heist or Hit) and keeps the notes locked to it. **Piano only** uses the built-in piano instead.
+A piano for [Her's](https://en.wikipedia.org/wiki/Her%27s) — *What Once Was*, in D♯ minor. Notes fall onto the keys the way a piano roll does. Press to start turns the sound on. **Original song** plays the [official recording](https://www.youtube.com/watch?v=5mKX21of0sM) (Heist or Hit) and keeps the notes locked to it. **Piano only** uses the built-in piano instead.
 
-The melody only needs seven notes (C# D# F F# G# A# B). They sit on the home row, so one hand can play the whole song. The lower part of the arrangement plays itself, in the original key.
+The keyboard is the usual typing-piano layout. White keys are the letter rows. Black keys, including every sharp, sit between them.
 
 ## Play
 
-| Key | Note |
-| --- | --- |
-| A | C# |
-| S | D# |
-| D | F |
-| F | F# |
-| G | G# |
-| H | A# |
-| J | B |
+Lower octave, from C3:
 
-The letter on the falling note is the key to press. The small text is the sounding octave, so the same key can ring low in the verse and higher in the chorus. The keyboard at the bottom lights up when you play it.
+| Key | Note | Key | Note |
+| --- | --- | --- | --- |
+| Z | C | S | C♯ |
+| X | D | D | D♯ |
+| C | E | G | F♯ |
+| V | F | H | G♯ |
+| B | G | J | A♯ |
+| N | A | | |
+| M | B | | |
+
+Next octave, from C4:
+
+| Key | Note | Key | Note |
+| --- | --- | --- | --- |
+| Q | C | 2 | C♯ |
+| W | D | 3 | D♯ |
+| E | E | 5 | F♯ |
+| R | F | 6 | G♯ |
+| T | G | 7 | A♯ |
+| Y | A | 9 | C♯ |
+| U | B | 0 | D♯ |
+| I | C | P | E |
+| O | D | | |
+
+The label on the falling note is the key to press. F♯ is the black key marked 5 (or G in the lower octave), not a white key.
 
 - **The melody** — you play the vocal line and the top note of the figure. The rest plays itself.
 - **The full line** — you play every note of the figure, then the vocal.
@@ -25,7 +41,7 @@ The letter on the falling note is the key to press. The small text is the soundi
 - **Listen first** — the arrangement plays through so you can hear it before you commit.
 - **Esc** or **Space** pauses. **Press to start** turns sound on; you'll hear one piano note.
 
-Virtual Piano spreads a whole keyboard across every row and asks you to hold Shift for the black keys. This song lives on the black keys, which makes that layout a two-hand stretch. Here the notes the tune actually uses are gathered onto seven adjacent keys.
+The chart follows the recording at each verse and chorus, not with a single offset. The timing slider still nudges the whole chart if your player sits a little early or late.
 
 ## Run it locally
 
