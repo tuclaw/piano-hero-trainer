@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>What Once Was — Her's</title>
+    <meta
+      name="description"
+      content="Play the melody of What Once Was by Her's on a one-hand piano. Notes fall onto the keys."
+    />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,640&family=Outfit:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <script type="module" crossorigin src="./assets/index-DfWKzJat.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CNQ0s8dO.css">
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true"></div>
+    <div class="app">
+      <header>
+        <div class="brand">
+          <p class="eyebrow">One-hand piano</p>
+          <h1>What Once Was</h1>
+          <p class="artist">Her's · D♯ minor · 146</p>
+        </div>
+        <div class="readout">
+          <p id="section" class="section">Intro</p>
+          <p class="stats">
+            <span id="score">0</span>
+            <span id="combo" class="combo">combo 0</span>
+            <span id="mult">×1</span>
+          </p>
+        </div>
+        <p id="clock" class="clock">0:00</p>
+        <div class="progress" aria-hidden="true"><div id="progress"></div></div>
+      </header>
+
+      <div class="stage">
+        <canvas id="highway" aria-label="Piano. Notes fall onto the keys."></canvas>
+        <p id="judge" class="judge" aria-live="polite"></p>
+        <p id="lyric" class="lyric"></p>
+
+        <button id="unlock" class="unlock" type="button">
+          <span class="eyebrow">Sound is off</span>
+          <strong>Press to start</strong>
+          <small>You’ll hear a piano note. That unlocks sound, then you can play.</small>
+        </button>
+
+        <section id="menu" class="panel">
+          <p class="lede">
+            The melody of <em>What Once Was</em> falls onto a piano. Press the letter on the key as the note lands.
+            White keys are the letter rows. Black keys — the sharps, including F♯ — sit on the numbers and the keys between them.
+            The lower part plays along, either as the original recording or as piano.
+          </p>
+          <div class="choices" role="radiogroup" aria-label="Sound">
+            <label class="choice">
+              <input type="radio" name="sound" value="song" checked />
+              <span>
+                <strong>Original song</strong>
+                <small>The Heist or Hit recording, with the notes locked to it.</small>
+              </span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="sound" value="piano" />
+              <span>
+                <strong>Piano only</strong>
+                <small>A synthesized arrangement. No recording.</small>
+              </span>
+            </label>
+          </div>
+          <div class="choices" role="radiogroup" aria-label="How much you play">
+            <label class="choice">
+              <input type="radio" name="density" value="tune" checked />
+              <span>
+                <strong>The melody</strong>
+                <small>The vocal line, and the top note of the figure. The rest plays itself.</small>
+              </span>
+            </label>
+            <label class="choice">
+              <input type="radio" name="density" value="picking" />
+              <span>
+                <strong>The full line</strong>
+                <small>Every note of the figure, then the vocal line. Quicker.</small>
+              </span>
+            </label>
+          </div>
+          <div class="row">
+            <label class="field">Tempo
+              <select id="speed">
+                <option value="0.75">75% — room to read</option>
+                <option value="1" selected>100% — the record</option>
+              </select>
+            </label>
+            <label class="check" id="backing-label"><input id="backing" type="checkbox" checked /> Piano accompaniment</label>
+            <label class="check"><input id="loop" type="checkbox" /> Loop section</label>
+          </div>
+          <div class="actions">
+            <button id="play" class="primary" type="button">Play</button>
+            <button id="listen" type="button">Listen first</button>
+          </div>
+          <div class="sections" id="sections" aria-label="Start at a section"></div>
+          <details class="fine" open>
+            <summary>Timing</summary>
+            <label class="slider">If the notes land before the recording, slide right.
+              <input id="sync" type="range" min="-1500" max="1500" value="0" step="10" />
+              <span id="sync-label">0 ms</span>
+            </label>
+            <label class="slider">If your hits feel early, slide right.
+              <input id="calibrate" type="range" min="-80" max="80" value="0" step="5" />
+              <span id="calibrate-label">0 ms</span>
+            </label>
+          </details>
+          <p id="best" class="best"></p>
+        </section>
+
+        <section id="paused" class="panel hidden">
+          <h2>Paused</h2>
+          <div class="actions">
+            <button id="resume" class="primary" type="button">Resume</button>
+            <button id="retry" type="button">Back to the top</button>
+          </div>
+        </section>
+
+        <section id="results" class="panel hidden">
+          <p class="eyebrow" id="result-kicker">That was the melody</p>
+          <h2 id="result-rank">Still hangin' on</h2>
+          <p id="result-detail" class="lede"></p>
+          <div class="actions">
+            <button id="again" class="primary" type="button">Play again</button>
+            <button id="menu-back" type="button">Change settings</button>
+          </div>
+        </section>
+      </div>
+
+      <footer>
+        <div class="record">
+          <div id="yt"></div>
+          <p id="record-note">Official recording</p>
+        </div>
+        <p class="hint">The letter on the key is what you press. Esc pauses.</p>
+      </footer>
+    </div>
+  </body>
+</html>
